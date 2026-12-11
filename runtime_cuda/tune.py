@@ -238,6 +238,12 @@ def prefill_choice(quick: bool):
     return list(best), {f"{k[0]},{k[1]}": round(v * 1e3, 1) for k, v in res.items()}
 
 
+def _gpu_header(info) -> dict:
+    """The table's "gpu" entry. NVIDIA tables leave out the vendor fields, which the loader defaults."""
+    skip = ("vendor", "arch") if info.vendor == "nvidia" else ()
+    return {**{k: v for k, v in asdict(info).items() if k not in skip}, "key": info.key}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
@@ -246,7 +252,7 @@ def main():
     info = TU.gpu_info(0)
     print(f"{info.name}: sm{info.cc[0]}{info.cc[1]}, {info.sms} SMs, {info.l1_per_sm // 1024} KB L1/SM, "
           f"{info.l2_bytes / 2**20:.0f} MB L2, {info.mem_gbs} GB/s theoretical", flush=True)
-    rec = {"gpu": {**asdict(info), "key": info.key}, "measured": datetime.date.today().isoformat(),
+    rec = {"gpu": _gpu_header(info), "measured": datetime.date.today().isoformat(),
            "versions": {"torch": torch.__version__, "triton": triton.__version__, "cuda": torch.version.cuda,
                         "driver": torch.cuda.get_device_properties(0).name, "python": platform.python_version()},
            "params": {}, "detail": {}}
