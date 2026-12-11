@@ -54,7 +54,7 @@ if HAS_TRITON:
         # ATen divides by a CPU scalar using its FP32 reciprocal. Its tensor/tensor
         # division uses FP32 division. Substituting a reciprocal there can change ties.
         scale = tl.maximum(amax, 1e-8, propagate_nan=tl.PropagateNan.ALL) * (1.0 / 127.0)
-        q = tl.extra.cuda.libdevice.rint(tl.div_rn(x, scale))
+        q = tl.extra.libdevice.rint(tl.div_rn(x, scale))
         return tl.clamp(q, -127.0, 127.0, propagate_nan=tl.PropagateNan.ALL).to(tl.int8), scale.to(tl.float16)
 
     @triton.jit(do_not_specialize=["start_pos"])
