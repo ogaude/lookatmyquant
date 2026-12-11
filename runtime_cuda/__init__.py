@@ -61,6 +61,8 @@ def open_model(path_or_repo, *, device="cuda", engine="auto", revision=None, dra
     """Open a packed CUDA decoder and tokenizer for a sequence of requests."""
     import os
 
+    from . import _backend
+
     if engine not in ("auto", "native", "triton"):
         raise ValueError(f"Unknown CUDA engine {engine!r}")
     from runtime_mlx.inkling_codec import resolve_codec
@@ -75,6 +77,7 @@ def open_model(path_or_repo, *, device="cuda", engine="auto", revision=None, dra
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text())
         if str(manifest.get("format", "")).startswith("turbo4-packed"):
+            _backend.require_nvidia("Turbo4 (turbo4-packed manifests)")
             import torch
 
             from .turbo4 import Turbo4CUDAEngine
@@ -123,7 +126,11 @@ def open_model(path_or_repo, *, device="cuda", engine="auto", revision=None, dra
     compressed_kv = eff_kv not in ("auto", "fp16")
     needs_triton = "experts:nvfp4" in formats or compressed_kv
     if engine == "auto":
-        engine = "native" if drafter is not None and not needs_triton else "triton"
+        engine = "triton" if _backend.IS_HIP else ("native" if drafter is not None and not needs_triton else "triton")
+    if _backend.IS_HIP and drafter is not None:
+        raise ValueError("--drafter (DSpark) uses the NVIDIA-only native engine and is not supported on HIP")
+    if engine == "native":
+        _backend.require_nvidia("--engine native")
     if engine == "native" and "experts:nvfp4" in formats:
         raise ValueError("NVFP4 packs require the Triton CUDA engine")
     if engine == "native" and compressed_kv:
@@ -190,6 +197,9 @@ def load_drafter(model, spec, *, context, revision=None):
         path = resolve_path(spec, revision=revision, drafter=True, target=model.source)
         d_dir = path.parent if path.is_file() else path
         return Qwen4DrafterCUDA(d_dir, device=model.target.device)
+    from . import _backend
+
+    _backend.require_nvidia("--drafter (DSpark)")
     if model.engine != "native":
         raise ValueError("DSpark currently requires the native CUDA engine and a trellis-only target")
     from .inkling_cuda.drafter import Drafter
