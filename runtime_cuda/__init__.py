@@ -83,7 +83,7 @@ def open_model(path_or_repo, *, device="cuda", engine="auto", revision=None, dra
             from .turbo4 import Turbo4CUDAEngine
 
             if not torch.cuda.is_available():
-                raise RuntimeError("PyTorch could not find an NVIDIA CUDA device")
+                raise RuntimeError("PyTorch could not find a CUDA or HIP device")
             tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
             mtp_var = str(drafter) if drafter in ("eagle3_v4", "eagle3_v5", "none") else "auto"
             eng = Turbo4CUDAEngine(path, device=f"cuda:{ordinal}", mtp_variant=mtp_var)
@@ -158,7 +158,7 @@ def open_model(path_or_repo, *, device="cuda", engine="auto", revision=None, dra
         from .inkling.model import Inkling2LoopPacked
 
         if not torch.cuda.is_available():
-            raise RuntimeError("PyTorch could not find an NVIDIA CUDA device")
+            raise RuntimeError("PyTorch could not find a CUDA or HIP device")
         loaded = LoadedModel(
             Inkling2LoopPacked(path, f"cuda:{ordinal}", codec=eff_codec, tokenizer=tokenizer, global_kv_mode=eff_kv),
             path,
