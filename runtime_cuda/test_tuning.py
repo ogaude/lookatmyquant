@@ -4,6 +4,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from runtime_cuda.inkling import tuning as TU  # noqa: E402
@@ -116,6 +118,7 @@ def test_nvidia_gpu_info_is_unchanged(monkeypatch):
 
 
 def test_tune_header_is_unchanged_on_nvidia():
+    pytest.importorskip("triton")
     from runtime_cuda.tune import _gpu_header
 
     fields = ("name", "cc", "sms", "l2_bytes", "smem_per_sm", "smem_per_block_optin", "l1_per_sm", "mem_gbs")
@@ -124,6 +127,7 @@ def test_tune_header_is_unchanged_on_nvidia():
 
 
 def test_tune_header_keeps_the_amd_vendor():
+    pytest.importorskip("triton")
     from runtime_cuda.tune import _gpu_header
 
     header = _gpu_header(amd_card())
