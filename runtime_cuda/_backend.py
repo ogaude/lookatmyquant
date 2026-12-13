@@ -13,6 +13,15 @@ def _detect_hip() -> bool:
 IS_HIP: bool = _detect_hip()
 
 
+def hip_version() -> str | None:
+    """The HIP runtime version of this torch build, or None."""
+    try:
+        import torch
+    except ImportError:
+        return None
+    return getattr(torch.version, "hip", None)
+
+
 def require_nvidia(feature: str) -> None:
     """Raise if an NVIDIA-only feature is requested on HIP."""
     if IS_HIP:
