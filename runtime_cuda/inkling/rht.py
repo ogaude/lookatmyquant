@@ -287,7 +287,7 @@ def rht(x: torch.Tensor, signs: torch.Tensor, out: bool, mask: torch.Tensor | No
     t_div = T if signs.shape[0] > 1 else S * T
 
     if n in (256, 512, 1024, 2048, 4096, 8192):
-        mod = _get_cuda_fwht()
+        mod = None if _backend.IS_HIP else _get_cuda_fwht()
         if mod is not None:
             with torch.cuda.device(x.device):
                 mod.launch_fwht_pow2(x2, signs, y, int(t_div), float(1.0 / math.sqrt(n)), bool(out), mask)
