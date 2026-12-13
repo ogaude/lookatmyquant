@@ -87,6 +87,7 @@ def test_hip_gpu_info(monkeypatch):
     assert (info.vendor, info.arch, info.sms) == ("amd", "gfx1200", 16)
     assert info.smem_per_block_optin == 65536 and info.l1_per_sm == 131072
     assert info.key == "amd-radeon-rx-9060-xt_gfx1200_16cu"
+    assert info.mem_gbs == 256.0  # 16 transfers x 1 GHz x 16 bytes
 
 
 def test_hip_never_uses_an_nvidia_table():

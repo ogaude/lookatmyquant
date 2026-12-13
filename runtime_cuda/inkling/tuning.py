@@ -61,11 +61,13 @@ def gpu_info(device: torch.device | int | str | None = None) -> GpuInfo:
     p = torch.cuda.get_device_properties(torch.device("cuda", torch.cuda.current_device()) if device is None else device)
     cc = (p.major, p.minor)
     if _backend.IS_HIP:
-        mem = 2 * p.memory_clock_rate * 1e3 * p.memory_bus_width / 8 / 1e9
+        arch = p.gcnArchName.split(":")[0]
+        transfers = 16 if arch in ("gfx1200", "gfx1201") else 2  # GDDR6 moves 16 bits a pin per reported clock
+        mem = transfers * p.memory_clock_rate * 1e3 * p.memory_bus_width / 8 / 1e9
         optin = getattr(p, "shared_memory_per_block_optin", p.shared_memory_per_block)  # absent on HIP
         return GpuInfo(p.name, cc, p.multi_processor_count, p.L2_cache_size, p.shared_memory_per_multiprocessor,
                        optin, p.shared_memory_per_multiprocessor, round(mem, 1),
-                       vendor="amd", arch=p.gcnArchName.split(":")[0])
+                       vendor="amd", arch=arch)
     l1 = L1_PER_SM_KB.get(cc, round(p.shared_memory_per_multiprocessor / 1024 * 1.28)) * 1024
     mem = 2 * p.memory_clock_rate * 1e3 * p.memory_bus_width / 8 / 1e9  # DDR: two transfers a clock
     return GpuInfo(p.name, cc, p.multi_processor_count, p.L2_cache_size, p.shared_memory_per_multiprocessor,
