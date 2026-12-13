@@ -3,7 +3,7 @@ from contextlib import nullcontext
 import json
 import sys
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 import torch
@@ -106,3 +106,18 @@ def test_nvidia_resolution_is_unchanged(monkeypatch, pack):
         assert loaded.engine == "native"
     with open_model(pack.path) as (loaded, _):
         assert loaded.engine == "triton"
+
+
+@pytest.mark.parametrize("is_hip,has_triton", [(True, True), (False, False)])
+def test_uva_probe_returns_before_launching(monkeypatch, is_hip, has_triton):
+    """HIP never launches the probe; without Triton the original early return still applies."""
+    from runtime_cuda.qwen4 import triton_kernels as tk
+
+    kernel = MagicMock()
+    monkeypatch.setattr("runtime_cuda._backend.IS_HIP", is_hip)
+    monkeypatch.setattr(tk, "HAS_TRITON", has_triton)
+    monkeypatch.setattr(tk, "_UVA_SUPPORTED", {0: True})
+    monkeypatch.setattr(tk, "_probe_cuda_uva_kernel", kernel, raising=False)
+    monkeypatch.delenv("LAMQ_QWEN4_HOST_KV_STAGED", raising=False)
+    assert tk.probe_cuda_uva(torch.device("cuda:0")) is False
+    kernel.__getitem__.assert_not_called()

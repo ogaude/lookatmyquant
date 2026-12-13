@@ -1275,7 +1275,10 @@ _UVA_PROBE_LOCK = threading.Lock()
 
 def probe_cuda_uva(device) -> bool:
     """Test Triton's mapped pinned-memory reads and writes once per CUDA device."""
-    if not HAS_TRITON or os.environ.get("LAMQ_QWEN4_HOST_KV_STAGED") == "1":
+    from .. import _backend
+
+    # HIP: staged host-KV path (A-09); the probe kernel never launches.
+    if not HAS_TRITON or _backend.IS_HIP or os.environ.get("LAMQ_QWEN4_HOST_KV_STAGED") == "1":
         return False
     try:
         device = torch.device(device)
