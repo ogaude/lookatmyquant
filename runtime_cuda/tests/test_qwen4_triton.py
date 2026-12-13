@@ -611,6 +611,11 @@ class QsaSparseAttnTests(unittest.TestCase):
 class HostQ8KernelTests(unittest.TestCase):
     def test_probe_and_staged_override(self):
         device = torch.device("cuda:0")
+        if _backend.IS_HIP:  # always the staged path
+            self.assertFalse(tk.probe_cuda_uva(device))
+            with patch.dict(os.environ, {STAGED_ENV: "1"}):
+                self.assertFalse(tk.probe_cuda_uva(device))
+            return
         self.assertTrue(tk.probe_cuda_uva(device))
         with patch.dict(os.environ, {STAGED_ENV: "1"}):
             self.assertFalse(tk.probe_cuda_uva(device))
