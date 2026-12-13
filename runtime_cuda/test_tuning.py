@@ -1,6 +1,7 @@
 """How a card's tuning is resolved: own table, nearest same-architecture table, cross-architecture guess, rules."""
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -107,6 +108,24 @@ def test_amd_table_serves_only_amd():
                  card("NVIDIA GeForce RTX 5080", (12, 0), 84)):
         assert TU.resolve(info, tables) == TU.resolve(info, TABLES)
         assert TU.rule_based(info, tables) == TU.rule_based(info, TABLES)
+
+
+def test_committed_amd_table_is_chosen_for_this_card():
+    def reject(constant):
+        raise ValueError(f"{constant} in the table")
+
+    info = amd_card()
+    entry = json.loads((TU.TABLE_DIR / f"{info.key}.json").read_text(), parse_constant=reject)
+    gpu, prm = entry["gpu"], entry["params"]
+    assert (gpu["key"], gpu["vendor"], gpu["sms"], gpu["l1_per_sm"]) == (info.key, "amd", info.sms, info.l1_per_sm)
+    t = TU.resolve(info)  # the real table directory
+    assert t.source.startswith(f"measured on this card ({info.key}") and "two-weight tables by the L1 rule" not in t.source
+    assert all(t.gemv_cfg(kind) == tuple(cfg) for kind, cfg in prm["gemv"].items())
+    assert (t.multitable, t.attn_nsplit, t.attn_block_k, t.prefill) == (
+        prm["multitable"], prm["attn_nsplit"], prm["attn_block_k"], prm["prefill"])
+    others = [e for e in TU._load_tables() if e["gpu"]["key"] != info.key]
+    for nvidia in (A4500, L4, R4090, card("NVIDIA GeForce RTX 5080", (12, 0), 84)):
+        assert TU.resolve(nvidia) == TU.resolve(nvidia, others)
 
 
 def test_nvidia_gpu_info_is_unchanged(monkeypatch):
