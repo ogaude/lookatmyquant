@@ -22,6 +22,7 @@ import torch.nn.functional as F
 try:
     import triton
     import triton.language as tl
+    import triton.language.extra.libdevice  # noqa: F401  (binds tl.extra.libdevice)
 
     HAS_TRITON = True
 except Exception:

@@ -17,6 +17,7 @@ import numpy as np
 import torch
 import triton
 import triton.language as tl
+import triton.language.extra.libdevice  # noqa: F401  (binds tl.extra.libdevice)
 
 from .kv_policy import parse_kv_mode as parse_kv_mode
 
