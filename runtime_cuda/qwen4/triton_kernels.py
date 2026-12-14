@@ -1278,7 +1278,7 @@ def probe_cuda_uva(device) -> bool:
     """Test Triton's mapped pinned-memory reads and writes once per CUDA device."""
     from .. import _backend
 
-    # HIP: staged host-KV path (A-09); the probe kernel never launches.
+    # HIP always uses the staged host-KV path, so the probe kernel never launches.
     if not HAS_TRITON or _backend.IS_HIP or os.environ.get("LAMQ_QWEN4_HOST_KV_STAGED") == "1":
         return False
     try:

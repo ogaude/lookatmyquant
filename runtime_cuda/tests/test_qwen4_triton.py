@@ -25,7 +25,7 @@ from runtime_cuda.qwen4.attention import attend, select_qsa_groups
 DEV = "cuda"
 GPU = torch.cuda.is_available() and tk.HAS_TRITON
 NEEDS_GPU = unittest.skipUnless(GPU, "needs CUDA and Triton")
-NEEDS_UVA = unittest.skipIf(_backend.IS_HIP, "UVA host KV is not used on HIP (A-09)")
+NEEDS_UVA = unittest.skipIf(_backend.IS_HIP, "UVA host KV is not used on HIP")
 MODES = {"bf16": 0, "q8_0": 1, "q4_0": 2}
 FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "test_qwen4_runtime.py"
 STAGED_ENV = "LAMQ_QWEN4_HOST_KV_STAGED"

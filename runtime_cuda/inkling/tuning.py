@@ -62,7 +62,7 @@ def gpu_info(device: torch.device | int | str | None = None) -> GpuInfo:
     cc = (p.major, p.minor)
     if _backend.IS_HIP:
         arch = p.gcnArchName.split(":")[0]
-        transfers = 16 if arch in ("gfx1200", "gfx1201") else 2  # GDDR6 moves 16 bits a pin per reported clock
+        transfers = 16 if arch in ("gfx1200", "gfx1201") else 2  # matches the clock HIP reports for these cards
         mem = transfers * p.memory_clock_rate * 1e3 * p.memory_bus_width / 8 / 1e9
         optin = getattr(p, "shared_memory_per_block_optin", p.shared_memory_per_block)  # absent on HIP
         return GpuInfo(p.name, cc, p.multi_processor_count, p.L2_cache_size, p.shared_memory_per_multiprocessor,
